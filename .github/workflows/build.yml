@@ -54,9 +54,9 @@ jobs:
 
       - name: Compile firmware
         run: |
-          ls -la ~/.arduino15/packages/esp32/tools/esp32-arduino-libs/*/esp32c2/bin/ || true
+          ls -la ~/.arduino15/packages/esp32/tools/esp32-arduino-libs/*/ || true
           arduino-cli compile --fqbn esp32:esp32:esp32c2:FlashMode=dio,FlashFreq=60 --output-dir build smalltv_alerts
-
+          
       - name: Upload firmware.bin
         uses: actions/upload-artifact@v4
         with:
