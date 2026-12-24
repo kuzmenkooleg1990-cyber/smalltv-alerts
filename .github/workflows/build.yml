@@ -52,7 +52,7 @@ jobs:
           mkdir -p smalltv_alerts
           cp src/main.cpp smalltv_alerts/smalltv_alerts.ino
 
-     - name: Compile firmware
+      - name: Compile firmware
         run: |
           ls -la ~/.arduino15/packages/esp32/tools/esp32-arduino-libs/*/esp32c2/bin/ || true
           arduino-cli compile --fqbn esp32:esp32:esp32c2:FlashMode=dio,FlashFreq=60 --output-dir build smalltv_alerts
