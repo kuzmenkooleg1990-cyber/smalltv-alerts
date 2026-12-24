@@ -10,16 +10,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install PlatformIO
-        run: pip install platformio
-      - name: Build firmware
-        run: pio run
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Configure ESP32 board URL
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Install libraries
+        run: |
+          arduino-cli lib install "TFT_eSPI"
+          arduino-cli lib install "ArduinoJson"
+
+      - name: Configure TFT_eSPI for SmallTV ST7789
+        run: |
+          SETUP_FILE=~/Arduino/libraries/TFT_eSPI/User_Setup.h
+          cat << 'EOF' > $SETUP_FILE
+          #define USER_SETUP_INFO "SmallTV_C2"
+          #define ST7789_DRIVER
+          #define TFT_WIDTH  240
+          #define TFT_HEIGHT 240
+          #define TFT_MOSI 7
+          #define TFT_SCLK 6
+          #define TFT_CS   5
+          #define TFT_DC   4
+          #define TFT_RST  3
+          #define TFT_BL   2
+          #define TFT_BACKLIGHT_ON HIGH
+          #define LOAD_GLCD
+          #define LOAD_FONT2
+          #define LOAD_FONT4
+          #define SPI_FREQUENCY 40000000
+          EOF
+
+      - name: Prepare sketch folder
+        run: |
+          mkdir -p smalltv_alerts
+          cp src/main.cpp smalltv_alerts/smalltv_alerts.ino
+
+      - name: Compile firmware
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32c2 --output-dir build smalltv_alerts
+
       - name: Upload firmware.bin
         uses: actions/upload-artifact@v4
         with:
           name: smalltv-alerts-firmware
-          path: .pio/build/esp32c2/firmware.bin
+          path: build/smalltv_alerts.ino.bin
