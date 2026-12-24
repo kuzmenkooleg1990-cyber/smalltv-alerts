@@ -1,4 +1,4 @@
-name: Build SmallTV Alerts
+name: Build SmallTV Alerts (ESP-IDF)
 
 on:
   push:
@@ -8,57 +8,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.3.2
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Arduino CLI
-        uses: arduino/setup-arduino-cli@v2
-
-      - name: Configure ESP32 board URL
+      - name: Set target and build
         run: |
-          arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core update-index
-          arduino-cli core install esp32:esp32@3.1.1
+          source /opt/esp/idf/export.sh
+          idf.py set-target esp32c2
+          idf.py build
 
-      - name: Install libraries
-        run: |
-          arduino-cli lib install "TFT_eSPI"
-          arduino-cli lib install "ArduinoJson"
-
-      - name: Configure TFT_eSPI for SmallTV ST7789
-        run: |
-          SETUP_FILE=~/Arduino/libraries/TFT_eSPI/User_Setup.h
-          cat << 'EOF' > $SETUP_FILE
-          #define USER_SETUP_INFO "SmallTV_C2"
-          #define ST7789_DRIVER
-          #define TFT_WIDTH  240
-          #define TFT_HEIGHT 240
-          #define TFT_MOSI 7
-          #define TFT_SCLK 6
-          #define TFT_CS   5
-          #define TFT_DC   4
-          #define TFT_RST  3
-          #define TFT_BL   2
-          #define TFT_BACKLIGHT_ON HIGH
-          #define LOAD_GLCD
-          #define LOAD_FONT2
-          #define LOAD_FONT4
-          #define SPI_FREQUENCY 40000000
-          EOF
-
-      - name: Prepare sketch folder
-        run: |
-          mkdir -p smalltv_alerts
-          cp src/main.cpp smalltv_alerts/smalltv_alerts.ino
-
-      - name: Compile firmware
-        run: |
-          ls -la ~/.arduino15/packages/esp32/tools/esp32-arduino-libs/*/ || true
-          arduino-cli compile --fqbn esp32:esp32:esp32c2:FlashMode=dio,FlashFreq=60 --output-dir build smalltv_alerts
-          
-      - name: Upload firmware.bin
+      - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
           name: smalltv-alerts-firmware
-          path: build/smalltv_alerts.ino.bin
+          path: |
+            build/smalltv_alerts.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
